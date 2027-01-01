@@ -2,7 +2,7 @@
    device, or 'dark' | 'light') is stored per browser; the resolved
    theme goes on <html data-theme>. An inline script in index.html applies it before first paint. */
 
-const KEY = 'cueup:theme';
+const KEY = 'latemix:theme';
 const media = matchMedia('(prefers-color-scheme: light)');
 
 export function getPref() {

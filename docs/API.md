@@ -1,4 +1,4 @@
-# Cueup API
+# Latemix API
 
 The website and the future iOS and Android apps use the same JSON API, so the apps need no new server. This page is for whoever builds those apps.
 
@@ -31,8 +31,8 @@ Authorization: Bearer q3J…
 
 - The token stays valid while it's being used. It expires after 30 days without use. On a `401`, show the log-in screen.
 - **Log out:** `DELETE /api/v1/auth/token` with the token. It can't be used again.
-- **Sign up from the app:** `POST /api/v1/signup` with `X-Cueup: 1`, plus `name`, `email`, `password`, `city`, `role` (`listener`, `dj` or `promoter`), `invite` (when sign-up is invite-only) and `device`. Including `device` makes the response include a `token`.
-- Requests that change something without a bearer token (sign-up, forgot password) need the header `X-Cueup: 1`. With a bearer token it isn't needed.
+- **Sign up from the app:** `POST /api/v1/signup` with `X-Latemix: 1`, plus `name`, `email`, `password`, `city`, `role` (`listener`, `dj` or `promoter`), `invite` (when sign-up is invite-only) and `device`. Including `device` makes the response include a `token`.
+- Requests that change something without a bearer token (sign-up, forgot password) need the header `X-Latemix: 1`. With a bearer token it isn't needed.
 - New accounts must confirm their email before they can comment, upload, post events or go live. `user.emailVerified` tells you whether they have. `POST /verify/resend` sends the link again. The link opens the website, so they confirm there and the app picks it up on its next `GET /me`.
 
 ## Accounts
@@ -40,13 +40,14 @@ Authorization: Bearer q3J…
 | Method | Path | What it does |
 |---|---|---|
 | GET | `/me` | The signed-in user (or `null`), plus `inviteOnly` |
-| PATCH | `/me` | Update `name`, `city`, `genres`, `privateGoing`, `dj{…}`, `promoter{…}`; `becomeDj` / `becomePromoter: true` |
+| PATCH | `/me` | Update `name`, `city`, `genres`, `privateGoing`, `privateDiary`, `emailAlerts`, `dj{…}`, `promoter{…}`; `becomeDj` / `becomePromoter: true` |
+| GET | `/me/export` | Download everything about the account as JSON |
 | POST | `/me/delete` | Delete the account and everything it posted. Body: `password` |
 | POST | `/password/forgot` | Email a reset link. Body: `email`. Always returns OK |
 | POST | `/password/change` | Body: `current`, `password` |
 | POST | `/verify/resend` | Resend the confirmation email |
 
-`user` includes `isDj`, `isPromoter`, `isAdmin`, `emailVerified`, and lists of IDs for `following`, `liked` (hearted mixes), `going` (events) and `saved` (events).
+`user` also includes `canUpload`, `canLive`, `alerts` (unread count), `pro` and `test`. `user` includes `isDj`, `isPromoter`, `isAdmin`, `emailVerified`, and lists of IDs for `following`, `liked` (hearted mixes), `going` (events) and `saved` (events).
 
 ## Listening
 
@@ -65,13 +66,27 @@ Authorization: Bearer q3J…
 | GET | `/library` | Hearted mixes and who you follow |
 | POST | `/presence` | What you're listening to now, shown to friends. Body: `mixId` |
 
+## Set diary and alerts
+
+| Method | Path | What it does |
+|---|---|---|
+| GET | `/diary` | Your entries, newest first, and the months that have any |
+| POST | `/diary` | Log a set. Body: `mixId` (fills in the rest), or `djName` / `djId` and `title`; plus `kind` (`heard` or `live`), `rating` (0.5–5 in halves), `note`, `date` (YYYY-MM-DD) |
+| PATCH / DELETE | `/diary/:id` | Edit or delete an entry |
+| GET | `/diary/recap?month=YYYY-MM` | Totals, hours, top DJs and genres for the recap card |
+| POST | `/events/:id/checkin` | "I was there", from the day of the event until 14 days after |
+| GET | `/alerts` | New mixes and events from people you follow |
+| POST | `/alerts/read` | Mark them all read |
+
+New alerts also arrive on `/live/stream` as `alert` messages.
+
 ## People and friends
 
 | Method | Path | What it does |
 |---|---|---|
 | GET | `/users/:handle` | Profile: mixes, events, what they're going to |
 | POST / DELETE | `/users/:handle/follow` | Follow or unfollow a DJ, promoter or friend |
-| GET | `/friends` | Friends and what they're listening to |
+| GET | `/friends` | Friends, what they're listening to, and their latest `diary` logs |
 | GET | `/suggestions` | DJs and people to follow |
 | GET | `/djs?q=` | Look up DJs by name (for lineups) |
 
@@ -80,17 +95,37 @@ Authorization: Bearer q3J…
 | Method | Path | What it does |
 |---|---|---|
 | GET | `/events?city=&when=&genre=` | Events near a city. `when` is `week`, `weekend` or `month` |
-| GET | `/events/:id` | One event with lineup, who's going and official recordings |
+| GET | `/events/:id?via=&src=` | One event with lineup, who's going, check-ins and official recordings. `via` is a lineup DJ's handle (their tracking link) and `src=qr` counts a QR scan |
+| GET | `/t/:id?via=` | Not under `/api`: counts a ticket tap and forwards to the ticket link |
+| POST | `/events/:id/group` | Make (or get) your group plan. Body: `note` |
+| GET | `/group/:id` | A group plan. Works without an account |
+| POST | `/group/:id/respond` | Body: `status` (`in`, `maybe`, `out`); guests also send `name` and a random `key` they keep |
+| DELETE | `/group/:id` | Delete your plan |
 | POST / DELETE | `/events/:id/rsvp` | Going, or not |
 | POST / DELETE | `/events/:id/save` | Save for later (private), or un-save |
 | GET | `/plans` | `events` you're going to and `saved` events |
 | POST | `/events` | Post an event (DJs and promoters). Body: `title`, `date` (YYYY-MM-DD), `time` (HH:MM), `venue`, `city`, `genre`, `price`, `link`, `description`, `lineup` (DJ user IDs) |
 | PATCH / DELETE | `/events/:id` | Edit or cancel your event |
-| GET | `/promoter` | Promoter dashboard: totals, RSVPs per day, upcoming and past events with going, saved and view counts |
+| GET | `/promoter` | Promoter dashboard: totals, RSVPs per day, upcoming and past events with going, saved, view, ticket-tap and check-in counts |
+| GET | `/promoter/report/:id` | The report for one event, with a row for each lineup DJ's link. Returns 402 when `PRO_GATE=1` and the promoter isn't on Pro |
+
+## Pro (Stripe)
+
+| Method | Path | What it does |
+|---|---|---|
+| GET | `/billing` | `configured`, `price` (99), `pro` and the current `plan` |
+| POST | `/billing/checkout` | Returns a Stripe Checkout `url` for $99 a month |
+| POST | `/billing/confirm` | Body: `sessionId` (from the return URL). Turns Pro on without waiting for the webhook |
+| POST | `/billing/cancel` / `/billing/resume` | Cancel at the end of the paid month, or undo that |
+| POST | `/stripe/webhook` | For Stripe only. Checked with `STRIPE_WEBHOOK_SECRET` |
 
 ## DJs: uploading mixes
 
 Uploads are resumable, so a dropped connection on a phone doesn't lose progress.
+
+Every upload needs `rights: true` in the body, confirming the DJ has the rights to share it. Admins can switch uploads and going live off per account (403).
+
+**By link:** `POST /mixes/link` with `url` (SoundCloud, YouTube or Mixcloud), `title`, `genre`, `rights: true` and optionally `minutes`, `description`. It's published straight away and plays in that site's player. `GET /studio/link-preview?url=` checks a link and returns its title and cover.
 
 1. `POST /mixes` with `title`, `genre`, `duration` (seconds) and optionally `description`, `tracklist` (lines like `0:00 Artist - Title`) and `eventId` (to make it the official recording of a night they played). The mix starts as a draft.
 2. Send the audio in pieces: `PUT /mixes/:id/audio/chunk?offset=<bytes so far>&total=<file size>&name=<file name>` with up to 16 MB of raw bytes per piece. After a dropped connection, `GET /mixes/:id/audio/status` says how many bytes arrived, so you can continue from there.

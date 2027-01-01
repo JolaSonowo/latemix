@@ -1,4 +1,4 @@
-/* Cueup: a real waveform for an uploaded mix, worked out in the browser (no server tools needed).
+/* Latemix: a real waveform for an uploaded mix, worked out in the browser (no server tools needed).
    WAV is read straight from its samples; other formats are decoded, sampling long MP3s in slices. */
 
 const BARS = 200;

@@ -231,6 +231,14 @@ const STYLES = {
     chords: { timbre: 'keys', ext: true, pats: ['x.......x.......', 'x...............'] },
     lead: { timbre: 'pluck', chance: 0.5, pats: ['...x.......x....'] },
   },
+  drill: {
+    swing: 0.02, barsPerChord: 2,
+    progs: [[0, 0, 1, 1], [0, 0, 5, 5], [0, 3, 0, 1]],
+    drums: { kick: ['x.....x...x.....', 'x......x..x..x..', 'x.....x.......x.'], snare: ['........x.......', '........x.....o.'], hat: ['x.x.x.xxx.x.x.x.', 'x.xxx.x.x.x.xxx.', 'xxx.x.x.x.xxx.x.'], ohat: ['..............x.'] },
+    bass: { type: 'sub', max: 7, pats: ['x.....x...x.....', 'x......x..x..5..', 'x.....o...x.....'] },
+    chords: { timbre: 'pad', pats: ['x...............', 'x.......x.......'] },
+    lead: { timbre: 'pluck', chance: 0.7, pats: ['x..x..x...x..x..', '..x..x..x..x....'] },
+  },
   'tech-house': {
     swing: 0.08, barsPerChord: 2,
     progs: [[0, 0, 0, 0], [0, 0, 5, 5], [0, 0, 3, 3]],

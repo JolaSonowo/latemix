@@ -1,4 +1,4 @@
-/* Cueup: routing, app chrome and global interactions. */
+/* Latemix: routing, app chrome and global interactions. */
 import { api, session, setMe, refreshMe } from './api.js';
 import { $, $$, icon, avatar, esc, toast, requireAuth, closeModal, fmtCount } from './ui.js';
 import {
@@ -9,6 +9,7 @@ import * as V from './views.js';
 import { viewLive, viewGoLive } from './views-live.js';
 import { connect as connectLive, reconnect as reconnectLive, onLiveMessage } from './live.js';
 import * as Theme from './theme.js';
+import * as M from './views-more.js';
 
 /* ---------- routing ---------- */
 
@@ -44,6 +45,11 @@ const ROUTES = [
   [/^\/reset$/, V.viewReset],
   [/^\/verify$/, V.viewVerify],
   [/^\/admin$/, needUser(V.viewAdmin)],
+  [/^\/diary$/, needUser(M.viewDiary)],
+  [/^\/alerts$/, needUser(M.viewAlerts)],
+  [/^\/g\/([\w-]+)$/, a => M.viewGroup({ ...a, id: a.m[1] })],
+  [/^\/pro$/, M.viewPro],
+  [/^\/promoter\/report\/([^/]+)$/, needUser(a => M.viewReport({ ...a, id: decodeURIComponent(a.m[1]) }))],
   [/^\/promoter$/, needUser(V.viewPromoter)],
   [/^\/welcome$/, needUser(V.viewWelcome)],
   [/^\/settings$/, needUser(V.viewSettings)],
@@ -81,7 +87,7 @@ async function render() {
   try {
     out = found ? await found[0]({ m: found[1], query }) : V.viewNotFound();
   } catch (err) {
-    out = { title: 'Cueup', html: `<div class="empty"><h3>Something went wrong</h3><p>${esc(err.message)}</p><button class="btn primary" onclick="location.reload()">Try again</button></div>` };
+    out = { title: 'Latemix', html: `<div class="empty"><h3>Something went wrong</h3><p>${esc(err.message)}</p><button class="btn primary" onclick="location.reload()">Try again</button></div>` };
   }
   if (seq !== renderSeq) return;
   if (out.redirect) return go(out.redirect, { replace: true });
@@ -91,7 +97,7 @@ async function render() {
   view.innerHTML = out.html;
   view.classList.remove('loading');
   view.removeAttribute('aria-busy');
-  document.title = out.title || 'Cueup';
+  document.title = out.title || 'Latemix';
   document.body.dataset.route = path.split('/')[1] || 'home';
   if (!location.hash) window.scrollTo(0, 0);
   setActiveNav(path);
@@ -118,14 +124,18 @@ export function renderChrome() {
   $('#nav-library').hidden = !me;
   for (const a of $$('[data-nav="plans"]')) a.hidden = !me;
   $('#top-actions').innerHTML = me
-    ? `${me.dj ? `<a class="btn primary sm hide-sm" href="/studio/upload">${icon('upload')}Upload</a>` : me.promoter ? `<a class="btn primary sm hide-sm" href="/studio/event/new">${icon('plus')}Post event</a>` : ''}
+    ? `${me.dj ? `<a class="btn primary sm hide-sm" href="/studio/upload">${icon('upload')}Upload</a>` : me.promoter ? `<a class="btn primary sm hide-sm" href="/studio/event/new">${icon('plus')}Post event</a>` : `<button class="btn sm hide-sm" data-log-set>${icon('plus')}Log a set</button>`}
+       <a class="icon-btn bell" href="/alerts" aria-label="Alerts${me.alerts ? `, ${me.alerts} new` : ''}">${icon('bell')}${me.alerts ? `<span class="badge-count">${me.alerts > 9 ? '9+' : me.alerts}</span>` : ''}</a>
        <div class="menu-wrap">
          <button class="me-btn" data-menu aria-haspopup="true" aria-expanded="false" aria-label="Account menu">${avatar(me, 'sm')}</button>
          <div class="menu" id="menu" role="menu" hidden>
            <div class="menu-head">${avatar(me, 'md')}<div><strong>${esc(me.name)}</strong><div class="dim small">@${esc(me.handle)}${me.dj ? ' · DJ' : ''}</div></div></div>
            <a role="menuitem" href="/u/${esc(me.handle)}">${icon('user')}Your profile</a>
+           <button role="menuitem" data-log-set>${icon('plus')}Log a set</button>
+           <a role="menuitem" href="/diary">${icon('book')}Set diary</a>
            ${me.dj ? `<a role="menuitem" href="/studio">${icon('disc')}Studio</a><a role="menuitem" href="/studio/live">${icon('camera')}Go live</a>` : ''}
            ${me.promoter ? `<a role="menuitem" href="/promoter">${icon('ticket')}Promoter dashboard</a><a role="menuitem" href="/studio/event/new">${icon('plus')}Post an event</a>` : ''}
+           ${me.promoter || me.dj ? `<a role="menuitem" href="/pro">${icon('spark')}Latemix Pro${me.pro ? ' <span class="tag">On</span>' : ''}</a>` : ''}
            <a role="menuitem" href="/library">${icon('library')}Library</a>
            <a role="menuitem" href="/settings">${icon('settings')}Settings</a>
            ${me.isAdmin ? `<a role="menuitem" href="/admin">${icon('shield')}Admin</a>` : ''}
@@ -203,7 +213,10 @@ async function toggleRsvp(id) {
   on ? session.going.add(id) : session.going.delete(id);
   paintRsvp(id, on);
   try {
-    const r = await api(`/api/events/${id}/rsvp`, { method: on ? 'POST' : 'DELETE' });
+    // Came in through a DJ's tracking link? Credit the RSVP to them.
+    let via = null;
+    try { via = sessionStorage.getItem(`latemix:via:${id}`); } catch { /* storage off */ }
+    const r = await api(`/api/events/${id}/rsvp`, { method: on ? 'POST' : 'DELETE', body: on && via ? { via } : undefined });
     for (const el of $$(`strong[data-going="${CSS.escape(id)}"]`)) el.textContent = `${fmtCount(r.going)} going`;
     toast(on ? (session.me.privateGoing ? 'You’re going. Kept private, so only you can see it.' : 'You’re going. We’ve let your friends know.') : 'Removed from your plans');
   } catch (err) {
@@ -253,7 +266,7 @@ async function becomePromoter() {
     const { user } = await api('/api/me', { method: 'PATCH', body: { becomePromoter: true } });
     setMe(user);
     renderChrome();
-    toast('You’re a promoter on Cueup now. Post your first event.');
+    toast('You’re a promoter on Latemix now. Post your first event.');
     go('/promoter');
   } catch (err) { toast(err.message); }
 }
@@ -276,7 +289,7 @@ async function becomeDj() {
     const { user } = await api('/api/me', { method: 'PATCH', body: { becomeDj: true } });
     setMe(user);
     renderChrome();
-    toast('You’re a DJ on Cueup now. Set up your profile.');
+    toast('You’re a DJ on Latemix now. Set up your profile.');
     go('/studio/profile');
   } catch (err) { toast(err.message); }
 }
@@ -287,18 +300,18 @@ function renderFooter() {
   const year = new Date().getFullYear();
   $('#site-footer').innerHTML = `<div class="footer-inner">
     <div class="footer-brand">
-      <a class="logo small" href="/"><span class="logo-mark" aria-hidden="true"></span>cueup<sup class="tm" aria-label="trademark">™</sup></a>
+      <a class="logo small" href="/"><span class="logo-mark" aria-hidden="true"></span>latemix<sup class="tm" aria-label="trademark">™</sup></a>
       <p class="dim small">The home of DJ mixes.</p>
     </div>
     <nav class="footer-cols" aria-label="Footer">
-      <div><h3>Cueup</h3><a href="/about">About</a><a href="/contact">Contact</a><a href="/genres">Genres</a><a href="/events">Events</a></div>
+      <div><h3>Latemix</h3><a href="/about">About</a><a href="/contact">Contact</a><a href="/genres">Genres</a><a href="/events">Events</a></div>
       <div><h3>For DJs &amp; promoters</h3><a href="/join?role=dj">Join as a DJ</a><a href="/join?role=promoter">Join as a promoter</a><a href="/studio">Studio</a><a href="/studio/live">Go live</a></div>
       <div><h3>Legal</h3><a href="/terms">Terms of Service</a><a href="/privacy">Privacy Policy</a><a href="/cookies">Cookie Policy</a><a href="/copyright">Copyright &amp; takedowns</a></div>
     </nav>
   </div>
   <div class="footer-legal">
-    <p>© ${year} Cueup. All rights reserved.</p>
-    <p>Cueup and the Cueup logo are trademarks of Cueup. Other names and marks may be trademarks of their respective owners.</p>
+    <p>© ${year} Latemix. All rights reserved.</p>
+    <p>Latemix and the Latemix logo are trademarks of Latemix. Other names and marks may be trademarks of their respective owners.</p>
     <p>All DJs, mixes, live streams and events in this demo are fictional.</p>
   </div>`;
 }
@@ -312,6 +325,12 @@ async function refreshLiveDot() {
   } catch { /* offline */ }
 }
 onLiveMessage(m => {
+  if (m.type === 'alert' && m.alert && session.me) {
+    session.me.alerts = (session.me.alerts || 0) + 1;
+    renderChrome();
+    toast(m.alert.text, { href: m.alert.href, label: 'Open' });
+    return;
+  }
   if (m.type !== 'following-live') return;
   toast(`${m.live.dj.name} just went live`, { href: `/live/${m.live.id}`, label: 'Watch' });
   for (const a of $$('[data-nav="live"]')) a.classList.add('has-live');
@@ -321,7 +340,7 @@ onLiveMessage(m => {
 
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href]');
-  const act = e.target.closest('[data-rsvp],[data-play],[data-play-all],[data-play-next],[data-seek],[data-like],[data-follow],[data-share],[data-share-card],[data-demo],[data-logout],[data-become-dj],[data-delete-comment],[data-scroll],[data-modal-close],[data-queue-jump],[data-queue-remove],[data-queue-clear],[data-menu],[data-href],[data-queue-open],[data-report],[data-resend-verify],[data-save-event],[data-become-promoter]');
+  const act = e.target.closest('[data-rsvp],[data-play],[data-play-all],[data-play-next],[data-seek],[data-like],[data-follow],[data-share],[data-share-card],[data-demo],[data-logout],[data-become-dj],[data-delete-comment],[data-scroll],[data-modal-close],[data-queue-jump],[data-queue-remove],[data-queue-clear],[data-menu],[data-href],[data-queue-open],[data-report],[data-resend-verify],[data-save-event],[data-become-promoter],[data-log-set],[data-log-mix],[data-checkin],[data-group],[data-qr],[data-copy],[data-consent],[data-recap]');
 
   if (!e.target.closest('.menu-wrap')) closeMenu();
 
@@ -336,7 +355,15 @@ document.addEventListener('click', e => {
       playList(ids.map(id => cachedMix(id) || { id }), 0);
       return;
     }
-    if (d.playNext) { const m = cachedMix(d.playNext); if (m) playNext(m); return; }
+    if (d.playNext) { const m = cachedMix(d.playNext); if (m?.embed) go(`/mix/${m.id}`); else if (m) playNext(m); return; }
+    if ('logSet' in d) { closeMenu(); M.openLogSet(); return; }
+    if (d.logMix) { const m = cachedMix(d.logMix); if (m) M.quickLogMix(m); return; }
+    if (d.checkin) { M.checkIn(d.checkin, act); return; }
+    if (d.group) { M.startGroupPlan(d.group); return; }
+    if (d.qr) { M.openQr(d.qr, d.qrTitle || 'QR code'); return; }
+    if (d.copy) { navigator.clipboard.writeText(d.copy).then(() => toast('Link copied')).catch(() => prompt('Copy this link', d.copy)); return; }
+    if (d.consent) { M.setConsent(d.consent); toast(d.consent === 'all' ? 'Players allowed' : 'Only essential cookies'); if (location.pathname === '/cookies') go('/cookies', { replace: true }); return; }
+    if (d.recap) { M.openRecap(d.recap).catch(err => toast(err.message)); return; }
     if (d.shareCard) { e.preventDefault(); const m = cachedMix(d.shareCard); if (m) import('./sharecard.js').then(x => x.openShareCard(m)); return; }
     if (d.seek) { e.preventDefault(); playAt(d.seek, +d.t); return; }
     if (d.like) { e.preventDefault(); toggleLike(d.like); return; }
@@ -368,7 +395,7 @@ document.addEventListener('click', e => {
 
   if (a && !e.defaultPrevented && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
     const href = a.getAttribute('href');
-    if (!a.target && !a.hasAttribute('download') && href.startsWith('/') && !href.startsWith('/media/') && !href.startsWith('//')) {
+    if (!a.target && !a.hasAttribute('download') && href.startsWith('/') && !/^\/(media|api|t)\//.test(href) && !href.startsWith('//')) {
       e.preventDefault();
       if (a.closest('#np')) closeNowPlaying();
       if (a.closest('#menu')) closeMenu();
@@ -411,7 +438,7 @@ document.addEventListener('keydown', e => {
 
 /* ---------- boot ---------- */
 
-window.cueup = { go, renderChrome, refreshMarks: markCurrent };
+window.latemix = { go, renderChrome, refreshMarks: markCurrent };
 
 for (const i of $$('i[data-icon]')) i.outerHTML = icon(i.dataset.icon);
 Theme.apply();
@@ -420,6 +447,7 @@ renderFooter();
 try { await refreshMe(); } catch { /* offline: render as a guest */ }
 renderChrome();
 render();
+M.initConsent();
 connectLive();
 refreshLiveDot();
 setInterval(refreshLiveDot, 120000);

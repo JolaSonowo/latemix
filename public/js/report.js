@@ -1,4 +1,4 @@
-/* Cueup: the report dialog for mixes, comments, profiles and events. */
+/* Latemix: the report dialog for mixes, comments, profiles and events. */
 import { api } from './api.js';
 import { $, openModal, closeModal, toast, requireAuth } from './ui.js';
 

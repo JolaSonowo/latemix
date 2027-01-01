@@ -1,4 +1,4 @@
-# Cueup has no dependencies, so the image is just Node and the app.
+# Latemix has no dependencies, so the image is just Node and the app.
 FROM node:22-alpine
 WORKDIR /app
 COPY package.json ./
