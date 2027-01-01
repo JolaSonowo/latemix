@@ -15,7 +15,7 @@ Open http://localhost:3000. Use `PORT=4000 npm start` to change the port.
 
 The log-in and join pages have four demo buttons, handy for showing Latemix to someone:
 
-- **Demo listener**: Jordan from New York, with friends, follows, a set diary and plans already set up.
+- **Demo listener**: Alex from New York, with friends, follows, a set diary and plans already set up.
 - **Demo DJ**: Kayla Cuts, a New York DJ, opening the Studio.
 - **Demo promoter**: Lowlight, a Brooklyn promoter, opening the promoter dashboard.
 

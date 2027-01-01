@@ -122,7 +122,7 @@ const MOODS = {
 
 // handle, name, city, favorite genres
 const LISTENERS = [
-  ['jordan', 'Jordan', 'new-york', ['tech-house', 'house', 'techno', 'drill']],
+  ['alex', 'Alex', 'new-york', ['tech-house', 'house', 'techno', 'drill']],
   ['maya', 'Maya', 'new-york', ['amapiano', 'afrobeats']],
   ['tyler', 'Tyler', 'new-york', ['tech-house', 'drill', 'dnb']],
   ['claire', 'Claire', 'new-york', ['afro-house', 'house']],
@@ -232,7 +232,7 @@ export function seed() {
     const u = { id: newId(), handle, name, email: `${handle}@demo.latemix.invalid`, ...lockedPassword(), city, genres, demo: true, onboarded: true, createdAt: now - 200 * DAY, dj: null };
     users.push(u); byHandle[handle] = u;
   }
-  byHandle.jordan.demoLogin = 'listener';
+  byHandle.alex.demoLogin = 'listener';
 
   const listeners = users.filter(u => !u.dj);
   const djs = users.filter(u => u.dj);
@@ -245,10 +245,10 @@ export function seed() {
     for (const m of fav) if (r() < 0.4) likes.push({ userId: u.id, mixId: m.id, at: now - Math.floor(r() * 20 * DAY) });
     for (let i = 0; i < 6; i++) plays.push({ userId: u.id, mixId: pick(r, fav).id, at: now - Math.floor(r() * 3 * DAY) });
   }
-  // Jordan (the demo listener) follows all New York friends and a spread of DJs so the demo feed has plenty going on.
-  const jordan = byHandle.jordan;
+  // Alex (the demo listener) follows all New York friends and a spread of DJs so the demo feed has plenty going on.
+  const alex = byHandle.alex;
   for (const h of ['maya', 'tyler', 'claire', 'ethan', 'chris', 'madison', 'emily', 'kayla-cuts', 'tanner-briggs', 'max-rook', 'ryan-cross', 'jack-colter', 'night-owl', 'kade-mercer', 'north-horizon', 'brooke-calloway', 'jake-maddox', 'hudson-heat', 'eastside-acid', 'jolene-rae']) {
-    if (!follows.some(f => f.from === jordan.id && f.to === byHandle[h].id)) follows.push({ from: jordan.id, to: byHandle[h].id, at: now - 10 * DAY });
+    if (!follows.some(f => f.from === alex.id && f.to === byHandle[h].id)) follows.push({ from: alex.id, to: byHandle[h].id, at: now - 10 * DAY });
   }
   plays.sort((a, b) => a.at - b.at);
 
@@ -434,15 +434,15 @@ export function addV6(db, now) {
     }
   }
 
-  // Jordan's diary: the last couple of weeks and some of the month before, for the recap card.
-  const jordan = byHandle.jordan;
-  if (jordan) {
-    const mine = live.filter(m => jordan.genres.includes(m.genre));
+  // Alex's diary: the last couple of weeks and some of the month before, for the recap card.
+  const alex = byHandle.alex;
+  if (alex) {
+    const mine = live.filter(m => alex.genres.includes(m.genre));
     for (let i = 0; i < 9; i++) {
       const ago = i < 5 ? [0, 2, 4, 7, 10][i] : 14 + Math.floor(r() * 18);
       const at = now - ago * DAY - 3600e3 * (2 + i);
-      if (i % 3 === 2) { const [djName, title] = ELSEWHERE[i % ELSEWHERE.length]; addEntry(jordan, { kind: 'live', djName, title, date: day(at), rating: 4.5, note: 'Went with Maya and Tyler.', at }); }
-      else { const m = mine[(i * 5) % mine.length]; addEntry(jordan, { kind: 'heard', mixId: m.id, djId: m.djId, date: day(at), rating: [5, 4, 4.5, 3.5, 5, 4][i % 6], note: DIARY_NOTES[i % 10], at }); }
+      if (i % 3 === 2) { const [djName, title] = ELSEWHERE[i % ELSEWHERE.length]; addEntry(alex, { kind: 'live', djName, title, date: day(at), rating: 4.5, note: 'Went with Maya and Tyler.', at }); }
+      else { const m = mine[(i * 5) % mine.length]; addEntry(alex, { kind: 'heard', mixId: m.id, djId: m.djId, date: day(at), rating: [5, 4, 4.5, 3.5, 5, 4][i % 6], note: DIARY_NOTES[i % 10], at }); }
     }
   }
 
@@ -486,20 +486,20 @@ export function addV6(db, now) {
     for (let i = 0; i < 12 + Math.floor(r() * 30); i++) db.taps.push({ eventId: ev.id, userId: null, via: r() < 0.5 ? kayla.id : null, at: now - Math.floor(r() * 10 * DAY) });
   }
 
-  // Jordan's alerts: new mixes and events from DJs they follow.
-  if (jordan) {
-    const followed = new Set(db.follows.filter(f => f.from === jordan.id).map(f => f.to));
+  // Alex's alerts: new mixes and events from DJs they follow.
+  if (alex) {
+    const followed = new Set(db.follows.filter(f => f.from === alex.id).map(f => f.to));
     const mixes = live.filter(m => followed.has(m.djId)).sort((a, b) => b.createdAt - a.createdAt).slice(0, 4);
     const events = db.events.filter(e => !e.past && e.date >= today && followed.has(e.hostId)).slice(0, 3);
-    mixes.forEach((m, i) => db.notifications.push({ id: newId(), userId: jordan.id, kind: 'mix', actorId: m.djId, mixId: m.id, at: now - (i * 20 + 30) * 60e3 - i * DAY, read: i > 1 }));
-    events.forEach((e, i) => db.notifications.push({ id: newId(), userId: jordan.id, kind: 'event', actorId: e.hostId, eventId: e.id, at: now - (i + 1) * 5 * 3600e3, read: i > 0 }));
+    mixes.forEach((m, i) => db.notifications.push({ id: newId(), userId: alex.id, kind: 'mix', actorId: m.djId, mixId: m.id, at: now - (i * 20 + 30) * 60e3 - i * DAY, read: i > 1 }));
+    events.forEach((e, i) => db.notifications.push({ id: newId(), userId: alex.id, kind: 'event', actorId: e.hostId, eventId: e.id, at: now - (i + 1) * 5 * 3600e3, read: i > 0 }));
     // A group plan for the next New York night, with two guests who answered without an account.
     const next = db.events.filter(e => !e.past && e.city === 'new-york' && e.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0];
     const tyler = byHandle.tyler, maya = byHandle.maya;
     if (next) db.groupPlans.push({
-      id: 'demo-plan', eventId: next.id, ownerId: jordan.id, note: 'Who’s in? Pregame at my place from 8.', createdAt: now - 2 * DAY,
+      id: 'demo-plan', eventId: next.id, ownerId: alex.id, note: 'Who’s in? Pregame at my place from 8.', createdAt: now - 2 * DAY,
       members: [
-        { userId: jordan.id, name: jordan.name, status: 'in', at: now - 2 * DAY },
+        { userId: alex.id, name: alex.name, status: 'in', at: now - 2 * DAY },
         ...(tyler ? [{ userId: tyler.id, name: tyler.name, status: 'in', at: now - 2 * DAY + 3600e3 }] : []),
         { userId: null, keyHash: 'guest-jess', name: 'Jess', status: 'in', at: now - DAY },
         ...(maya ? [{ userId: maya.id, name: maya.name, status: 'maybe', at: now - DAY + 7200e3 }] : []),
