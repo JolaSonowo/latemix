@@ -18,7 +18,8 @@ const PORT = Number(process.env.PORT) || 3000;
 // DEMO=0 runs Latemix for real people: no fictional world, no demo sign-in buttons.
 const DEMO = process.env.DEMO !== '0';
 // The public address, used in emailed links. Set it to your https:// address when hosting.
-const BASE_URL = (process.env.BASE_URL || `http://localhost:${PORT}`).replace(/\/+$/, '');
+// Render sets RENDER_EXTERNAL_URL to the site's public https address, so it works there without setting BASE_URL.
+const BASE_URL = (process.env.BASE_URL || process.env.RENDER_EXTERNAL_URL || `http://localhost:${PORT}`).replace(/\/+$/, '');
 const SECURE = BASE_URL.startsWith('https://');
 // Behind a host's proxy (Render, Fly, Caddy…), trust its X-Forwarded-For for rate limits.
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';

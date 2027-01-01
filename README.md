@@ -160,6 +160,14 @@ DEMO=0 DATA_DIR=./beta-data ADMIN_EMAILS=you@example.com INVITE_CODES=TEST npm s
 
 Without an email key, the confirmation and reset emails are printed in the terminal, so you can click the links from there.
 
+### Show the demo online in five minutes (Render, free)
+
+1. Sign in at [render.com](https://render.com) with your GitHub account.
+2. Click **New → Blueprint**, pick the `latemix` repository and press **Apply**. It reads `render.yaml`.
+3. After a couple of minutes you get a public address like `https://latemix-xxxx.onrender.com`.
+
+The free plan sleeps after 15 minutes without visitors, so the first visit after that takes about a minute. Its disk is wiped whenever it restarts, which suits the demo (it rebuilds itself) but not real accounts. Pushing to `main` redeploys it.
+
 ### Put it online for free
 
 1. **Server:** an Oracle Cloud *Always Free* VM (Ubuntu, Ampere A1) costs nothing and has plenty of disk for audio. If you'd rather not run a server, Render or Fly.io with a persistent disk costs about $5–7 a month.

@@ -1,0 +1,19 @@
+# One-click setup for Render (render.com): New → Blueprint → pick this repo.
+# The free plan sleeps after 15 minutes without visitors (the next visit takes about a minute to wake it)
+# and wipes its disk on every restart. That's fine for showing the demo, which rebuilds itself on start,
+# but not for real accounts. For those, use a server with a disk (see "Put it online for free" in the README).
+services:
+  - type: web
+    name: latemix
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: DEMO_ADMIN
+        value: "0"
