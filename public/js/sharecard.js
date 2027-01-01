@@ -1,4 +1,4 @@
-/* Cueup: shareable promo cards for a mix, drawn on a canvas.
+/* Latemix: shareable promo cards for a mix, drawn on a canvas.
    Story (9:16) fits Instagram Stories, Reels and TikTok; Post (4:5) fits the Instagram feed. */
 import { mixArt, waveform } from './shared.js';
 import { openModal, toast, esc, icon, fmtDur, cityName, genreName } from './ui.js';
@@ -7,7 +7,7 @@ const FORMATS = {
   story: { w: 1080, h: 1920, label: 'Story', hint: 'Instagram Stories, Reels and TikTok' },
   post: { w: 1080, h: 1350, label: 'Post', hint: 'Instagram feed' },
 };
-const LIME = '#c8f73d', INK = '#0b0b0f', WHITE = '#f4f3ef';
+const LIME = '#c8f73d', INK = '#0b0b0f', WHITE = '#f4f3ef', VIOLET = '#8b7bff';
 const DISPLAY = '"Bricolage Grotesque", system-ui, sans-serif';
 const BODY = '"DM Sans", system-ui, sans-serif';
 
@@ -105,7 +105,7 @@ async function drawArt(ctx, m, x, y, s) {
 }
 
 function logo(ctx, x, y, size) {
-  ctx.fillStyle = LIME;
+  ctx.fillStyle = VIOLET;
   rounded(ctx, x, y, size, size, size * 0.28);
   ctx.fill();
   ctx.strokeStyle = INK;
@@ -113,14 +113,17 @@ function logo(ctx, x, y, size) {
   ctx.beginPath();
   ctx.arc(x + size / 2, y + size / 2, size * 0.266, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.fillStyle = INK;
+  ctx.fillStyle = LIME;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = size * 0.04;
   ctx.beginPath();
-  ctx.arc(x + size * 0.69, y + size * 0.31, size * 0.1, 0, Math.PI * 2);
+  ctx.arc(x + size * 0.69, y + size * 0.31, size * 0.11, 0, Math.PI * 2);
   ctx.fill();
+  ctx.stroke();
   ctx.fillStyle = WHITE;
   ctx.font = `800 ${size * 0.78}px ${DISPLAY}`;
   ctx.textBaseline = 'middle';
-  ctx.fillText('cueup', x + size * 1.28, y + size / 2 + size * 0.02);
+  ctx.fillText('latemix', x + size * 1.28, y + size / 2 + size * 0.02);
   ctx.textBaseline = 'alphabetic';
 }
 
@@ -228,7 +231,7 @@ async function render(m, fmt) {
   ctx.font = `500 ${story ? 34 : 30}px ${BODY}`;
   ctx.fillStyle = 'rgba(244,243,239,0.6)';
   const where = m.recordedAt
-    ? new Date(m.recordedAt.date + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+    ? new Date(m.recordedAt.date + 'T12:00:00').toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })
     : cityName(m.dj?.city);
   ctx.fillText([fmtDur(m.duration), m.bpm ? `${m.bpm} BPM` : '', where].filter(Boolean).join('  ·  '), P, y);
 
@@ -250,7 +253,7 @@ async function render(m, fmt) {
   // Footer.
   ctx.font = `700 ${story ? 36 : 32}px ${BODY}`;
   ctx.fillStyle = WHITE;
-  ctx.fillText('Listen on Cueup', P, H - P);
+  ctx.fillText('Listen on Latemix', P, H - P);
   ctx.font = `500 ${story ? 30 : 27}px ${BODY}`;
   ctx.fillStyle = 'rgba(244,243,239,0.6)';
   const link = `${location.host}/mix/${m.id}`;
@@ -261,48 +264,46 @@ async function render(m, fmt) {
 }
 
 const toBlob = canvas => new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-const fileName = (m, fmt) => `${m.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'mix'}-cueup-${fmt}.png`;
+const fileName = (m, fmt) => `${m.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'mix'}-latemix-${fmt}.png`;
 
-/** Opens the share-card dialog for a mix. */
-export async function openShareCard(m, { justUploaded = false } = {}) {
+/** The card dialog: a preview in Story or Post size, with download and share buttons. */
+async function openCardModal({ heading, sub, draw, fileName: name, shareText, linkPath }) {
   let fmt = 'story', canvas = null;
   const canShareFiles = !!(navigator.canShare && navigator.canShare({ files: [new File([''], 'x.png', { type: 'image/png' })] }));
   openModal(`<div class="modal-body card-modal">
-    <h2>${justUploaded ? 'Your mix is live. Share it.' : 'Share card'}</h2>
-    <p class="dim">Ready-made artwork for ${esc(m.title)}, sized for social apps.</p>
+    <h2>${esc(heading)}</h2>
+    <p class="dim">${esc(sub)}</p>
     <div class="seg card-formats" role="tablist">${Object.entries(FORMATS).map(([k, f]) => `<button type="button" role="tab" data-card-format="${k}" class="${k === fmt ? 'on' : ''}" aria-selected="${k === fmt}">${f.label}</button>`).join('')}</div>
     <p class="dim small card-hint" id="card-hint">${FORMATS[fmt].hint}</p>
     <div class="card-preview" id="card-preview"><span class="dim small">Drawing your card…</span></div>
     <div class="stack-btns">
       ${canShareFiles ? `<button class="btn primary wide" type="button" id="card-share">${icon('share')}Share to an app</button>` : ''}
       <button class="btn ${canShareFiles ? '' : 'primary'} wide" type="button" id="card-download">${icon('download')}Download image</button>
-      <button class="btn ghost wide" type="button" data-share="/mix/${esc(m.id)}">${icon('link')}Copy link to the mix</button>
+      <button class="btn ghost wide" type="button" data-share="${esc(linkPath)}">${icon('link')}Copy link</button>
     </div>
   </div>`);
   const root = document.getElementById('modal');
   const preview = root.querySelector('#card-preview');
-
-  const draw = async () => {
+  const redraw = async () => {
     preview.classList.add('busy');
-    canvas = await render(m, fmt);
+    canvas = await draw(fmt);
     const img = new Image();
-    img.alt = `${FORMATS[fmt].label} card for ${m.title}`;
+    img.alt = `${FORMATS[fmt].label} card`;
     img.src = canvas.toDataURL('image/png');
     preview.replaceChildren(img);
     preview.classList.remove('busy');
     preview.dataset.format = fmt;
   };
-
   root.querySelectorAll('[data-card-format]').forEach(b => b.addEventListener('click', () => {
     fmt = b.dataset.cardFormat;
     root.querySelectorAll('[data-card-format]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
     root.querySelector('#card-hint').textContent = FORMATS[fmt].hint;
-    draw();
+    redraw();
   }));
   root.querySelector('#card-download').addEventListener('click', async () => {
     if (!canvas) return;
     const url = URL.createObjectURL(await toBlob(canvas));
-    const a = Object.assign(document.createElement('a'), { href: url, download: fileName(m, fmt) });
+    const a = Object.assign(document.createElement('a'), { href: url, download: name(fmt) });
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -311,9 +312,87 @@ export async function openShareCard(m, { justUploaded = false } = {}) {
   });
   root.querySelector('#card-share')?.addEventListener('click', async () => {
     if (!canvas) return;
-    const file = new File([await toBlob(canvas)], fileName(m, fmt), { type: 'image/png' });
-    try { await navigator.share({ files: [file], title: m.title, text: `${m.title} by ${m.dj?.name} on Cueup`, url: `${location.origin}/mix/${m.id}` }); }
+    const file = new File([await toBlob(canvas)], name(fmt), { type: 'image/png' });
+    try { await navigator.share({ files: [file], text: shareText, url: location.origin + linkPath }); }
     catch { /* cancelled */ }
   });
-  await draw();
+  await redraw();
+}
+
+/** Opens the share-card dialog for a mix. */
+export function openShareCard(m, { justUploaded = false } = {}) {
+  return openCardModal({
+    heading: justUploaded ? 'Your mix is live. Share it.' : 'Share card', sub: `Ready-made artwork for ${m.title}, sized for social apps.`,
+    draw: fmt => render(m, fmt), fileName: fmt => fileName(m, fmt), shareText: `${m.title} by ${m.dj?.name} on Latemix`, linkPath: `/mix/${m.id}`,
+  });
+}
+
+/* ---------- monthly diary recap ---------- */
+
+async function renderRecap(r, label, fmt) {
+  const { w: W, h: H } = FORMATS[fmt];
+  const story = fmt === 'story';
+  await Promise.all([document.fonts.load(`800 96px ${DISPLAY}`), document.fonts.load(`600 48px ${BODY}`), document.fonts.load(`700 30px ${BODY}`)]).catch(() => {});
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const P = 84;
+  const seedMix = { id: `recap-${r.handle}-${r.month}`, genre: r.topGenre || 'house' };
+  const small = document.createElement('canvas');
+  small.width = 24; small.height = Math.round((24 * H) / W);
+  drawGeneratedArt(small.getContext('2d'), seedMix, 0, 0, Math.max(small.width, small.height));
+  ctx.fillStyle = INK; ctx.fillRect(0, 0, W, H);
+  ctx.globalAlpha = 0.8; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(small, 0, 0, W, H); ctx.globalAlpha = 1;
+  const shade = ctx.createLinearGradient(0, 0, 0, H);
+  shade.addColorStop(0, 'rgba(11,11,15,0.45)'); shade.addColorStop(1, 'rgba(11,11,15,0.93)');
+  ctx.fillStyle = shade; ctx.fillRect(0, 0, W, H);
+  logo(ctx, P, P, story ? 64 : 56);
+
+  let y = story ? 380 : 270;
+  ctx.fillStyle = LIME;
+  ctx.font = `700 ${story ? 40 : 34}px ${BODY}`;
+  ctx.fillText(`${label.toUpperCase()} · SET DIARY`, P, y);
+  y += story ? 150 : 120;
+  ctx.fillStyle = WHITE;
+  ctx.font = `800 ${story ? 250 : 190}px ${DISPLAY}`;
+  ctx.fillText(String(r.total), P - 8, y + (story ? 60 : 40));
+  const nw = ctx.measureText(String(r.total)).width;
+  ctx.font = `800 ${story ? 84 : 66}px ${DISPLAY}`;
+  ctx.fillText(r.total === 1 ? 'set' : 'sets', P + nw + 24, y + (story ? 60 : 40));
+  y += story ? 150 : 110;
+  ctx.font = `600 ${story ? 44 : 36}px ${BODY}`;
+  ctx.fillStyle = 'rgba(244,243,239,0.8)';
+  ctx.fillText([r.heard && `${r.heard} heard`, r.live && `${r.live} seen live`, r.avgRating && `${r.avgRating}★ average`].filter(Boolean).join('  ·  '), P, y);
+
+  const section = (title, lines) => {
+    if (!lines.length) return;
+    y += story ? 120 : 88;
+    ctx.fillStyle = LIME; ctx.font = `700 ${story ? 32 : 28}px ${BODY}`;
+    ctx.fillText(title.toUpperCase(), P, y);
+    for (const [a, b] of lines) {
+      y += story ? 78 : 62;
+      ctx.fillStyle = WHITE; ctx.font = `700 ${story ? 50 : 42}px ${BODY}`;
+      const text = wrap(ctx, a, W - P * 2 - 220, 1)[0];
+      ctx.fillText(text, P, y);
+      if (b) { ctx.fillStyle = 'rgba(244,243,239,0.6)'; ctx.font = `600 ${story ? 40 : 34}px ${BODY}`; ctx.textAlign = 'right'; ctx.fillText(b, W - P, y); ctx.textAlign = 'left'; }
+    }
+  };
+  section('Most logged', r.topDjs.map(d => [d.name, `${d.n}×`]));
+  section('Highest rated', r.best.slice(0, story ? 3 : 2).map(b => [b.title || b.djName, `${b.rating}★`]));
+  if (story && r.nights.length) section('Nights out', r.nights.slice(0, 2).map(n => [n.title, new Date(n.date + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' })]));
+
+  ctx.font = `700 ${story ? 36 : 32}px ${BODY}`; ctx.fillStyle = WHITE;
+  ctx.fillText(r.name, P, H - P);
+  ctx.font = `500 ${story ? 30 : 27}px ${BODY}`; ctx.fillStyle = 'rgba(244,243,239,0.6)';
+  ctx.textAlign = 'right'; ctx.fillText(`${location.host}/u/${r.handle}`, W - P, H - P); ctx.textAlign = 'left';
+  return canvas;
+}
+
+/** The monthly recap card from someone's set diary. */
+export function openRecapCard(recap, label) {
+  return openCardModal({
+    heading: `Your ${label.split(' ')[0]} recap`, sub: 'Your month of sets, ready for your Story.',
+    draw: fmt => renderRecap(recap, label, fmt), fileName: fmt => `latemix-${recap.month}-recap-${fmt}.png`,
+    shareText: `My ${label.split(' ')[0]} in sets, on Latemix`, linkPath: `/u/${recap.handle}`,
+  });
 }

@@ -20,20 +20,21 @@ export function rng(seed) {
 }
 export const pick = (r, arr) => arr[Math.floor(r() * arr.length)];
 
-// Ordered roughly by how big each sound is on the global club circuit.
+// Ordered roughly by how big each sound is in US clubs.
 export const GENRES = [
   { id: 'tech-house',     name: 'Tech House',             bpm: 127, colors: ['#ff5b2e', '#ffd23f', '#3a1dd1'], blurb: 'Rolling basslines, chopped vocals and festival-sized grooves.' },
-  { id: 'house',          name: 'House',                  bpm: 124, colors: ['#ff3d6e', '#ff9a3c', '#4a1fb8'], blurb: 'Four-on-the-floor grooves from Chicago basements to Ibiza terraces.' },
-  { id: 'melodic-techno', name: 'Melodic House & Techno', bpm: 123, colors: ['#5b6bff', '#b86bff', '#0a0f2c'], blurb: 'Emotional synths and hypnotic builds, from Tulum sunsets to open-air sunrises.' },
-  { id: 'afro-house',     name: 'Afro House',             bpm: 122, colors: ['#ff7a1a', '#b8520a', '#0f6b3a'], blurb: 'Hypnotic percussion and spiritual chords for sunrise dancefloors.' },
-  { id: 'amapiano',       name: 'Amapiano',               bpm: 113, colors: ['#1fd39a', '#ffb020', '#2458ff'], blurb: 'Log drums, jazzy keys and slow-burning builds from South Africa.' },
-  { id: 'techno',         name: 'Techno',                 bpm: 132, colors: ['#35e0ff', '#3b4a5e', '#0a0f1c'], blurb: 'Relentless machines, dark rooms and peak-time pressure.' },
-  { id: 'deep-house',     name: 'Deep House',             bpm: 120, colors: ['#2ec5b6', '#1e5bff', '#0c1a2a'], blurb: 'Warm chords, deep subs and rooftop-at-golden-hour energy.' },
-  { id: 'dnb',            name: 'Drum & Bass',            bpm: 174, colors: ['#ff3fb4', '#5b5bff', '#06707f'], blurb: 'Rolling breaks and heavy bass at 174.' },
-  { id: 'ukg',            name: 'UK Garage',              bpm: 133, colors: ['#c8f73d', '#23b5ff', '#131a3a'], blurb: 'Two-step swing, bumping subs and silky vocals.' },
-  { id: 'disco',          name: 'Disco & Nu-Disco',       bpm: 118, colors: ['#ffcf3f', '#ff4fa3', '#3b1266'], blurb: 'Funky basslines, strings and mirrorball moments.' },
-  { id: 'afrobeats',      name: 'Afrobeats',              bpm: 104, colors: ['#ffd23f', '#ff5b14', '#c21a6b'], blurb: 'Bounce, highlife guitars and party anthems.' },
+  { id: 'house',          name: 'House',                  bpm: 124, colors: ['#ff3d6e', '#ff9a3c', '#4a1fb8'], blurb: 'Four-on-the-floor grooves, from Chicago basements to Miami rooftops.' },
+  { id: 'techno',         name: 'Techno',                 bpm: 132, colors: ['#35e0ff', '#3b4a5e', '#0a0f1c'], blurb: 'Relentless machines, dark rooms and peak-time pressure. Born in Detroit.' },
+  { id: 'melodic-techno', name: 'Melodic House & Techno', bpm: 123, colors: ['#5b6bff', '#b86bff', '#0a0f2c'], blurb: 'Emotional synths and hypnotic builds, from desert festivals to open-air sunrises.' },
   { id: 'hiphop',         name: 'Hip-Hop & R&B',          bpm: 92,  colors: ['#b25bff', '#ff8a2a', '#1f1f26'], blurb: 'Club rap, R&B blends and throwbacks, mixed live.' },
+  { id: 'drill',          name: 'Drill',                  bpm: 142, colors: ['#ff3b3b', '#8a8a99', '#0d0d12'], blurb: 'Sliding 808s, skittering hats and dark piano, from Chicago to Brooklyn.' },
+  { id: 'dnb',            name: 'Drum & Bass',            bpm: 174, colors: ['#ff3fb4', '#5b5bff', '#06707f'], blurb: 'Rolling breaks and heavy bass at 174.' },
+  { id: 'deep-house',     name: 'Deep House',             bpm: 120, colors: ['#2ec5b6', '#1e5bff', '#0c1a2a'], blurb: 'Warm chords, deep subs and rooftop-at-golden-hour energy.' },
+  { id: 'disco',          name: 'Disco & Nu-Disco',       bpm: 118, colors: ['#ffcf3f', '#ff4fa3', '#3b1266'], blurb: 'Funky basslines, strings and mirrorball moments.' },
+  { id: 'afro-house',     name: 'Afro House',             bpm: 122, colors: ['#ff7a1a', '#b8520a', '#0f6b3a'], blurb: 'Hypnotic percussion and big chords for sunrise dance floors.' },
+  { id: 'afrobeats',      name: 'Afrobeats',              bpm: 104, colors: ['#ffd23f', '#ff5b14', '#c21a6b'], blurb: 'Bounce, bright guitars and party anthems.' },
+  { id: 'amapiano',       name: 'Amapiano',               bpm: 113, colors: ['#1fd39a', '#ffb020', '#2458ff'], blurb: 'Log drums, jazzy keys and slow-burning builds.' },
+  { id: 'ukg',            name: 'UK Garage',              bpm: 133, colors: ['#c8f73d', '#23b5ff', '#131a3a'], blurb: 'Two-step swing, bumping subs and silky vocals.' },
 ];
 export const GENRE_INDEX = Object.fromEntries(GENRES.map(g => [g.id, g]));
 
@@ -214,17 +215,19 @@ export const mixArt = m => makeArt(m.id, (GENRE_INDEX[m.genre] || { colors: UPLO
 /* Demo tracklists are laid out in whole bars so the generated audio can switch "records" on each boundary. */
 const T_WORDS1 = ['Midnight', 'Golden', 'Velvet', 'Neon', 'Slow', 'Electric', 'Paper', 'Distant', 'Sunday', 'Silver', 'Lost', 'Warm', 'Blue', 'Hidden', 'Open', 'Second', 'Late', 'Soft', 'Wild', 'Crystal', 'Honey', 'Broken', 'Liquid', 'Ancient'];
 const T_WORDS2 = ['Hours', 'Tide', 'Motion', 'Signal', 'Garden', 'Fever', 'Letters', 'Horizon', 'Rooftop', 'Pulse', 'Rain', 'Engine', 'Dreams', 'Circuit', 'Harmony', 'Road', 'Echoes', 'Weather', 'Light', 'Ritual', 'River', 'Smoke', 'Frequency', 'Prayer'];
-const A_SYL = ['ka', 'lo', 'mi', 'ra', 'ze', 'no', 'ta', 'vi', 'su', 'de', 'bo', 'ya', 'ne', 'fi', 'zu', 'ko', 'le', 'ma', 'ri', 'sa', 'jo', 'ba', 'te', 'wu'];
+// Made-up artist names in the style of festival DJs. Picked at random, so none is meant to be a real act.
+const A_FIRST = ['Jake', 'Tyler', 'Max', 'Cole', 'Ryan', 'Nick', 'Evan', 'Luke', 'Drew', 'Blake', 'Reese', 'Tanner', 'Caleb', 'Chase', 'Brooke', 'Sadie', 'Kayla', 'Nora', 'Jess', 'Casey', 'Devin', 'Jordan', 'Carter', 'Shane'];
+const A_LAST = ['Maddox', 'Sterling', 'Holloway', 'Keller', 'Brennan', 'Whitaker', 'Dorsey', 'Ashford', 'Prescott', 'Lockhart', 'Calloway', 'Briggs', 'Thorne', 'Sutton', 'Vaughn', 'Colter', 'Rivers', 'Hale', 'Mercer', 'Crane', 'Lawson', 'Ridley', 'Fowler', 'Stone'];
+const A_ALIAS = ['Nightline', 'Low Tide', 'Big Sky', 'Redline', 'Afterglow', 'Static Club', 'Crosstown', 'Hi-Rise', 'Freeway', 'Skyline Kids', 'Good Company', 'Concrete Palms', 'Heatwave', 'Glasshouse', 'Northbound', 'Motel Pool', 'Westbound', 'Night Drive', 'Empire State', 'Blacktop'];
+const T_RAP = ['Back Outside', 'No Hook', 'Slide', 'Pressure', 'On Sight', 'Block Party', 'Late Night', 'Cold Summer', 'Run It Up', 'Full Clip', 'Opp Pack', 'Big Steppin'];
 const VERSIONS = ['', '', '', '', ' (Extended Mix)', ' (Dub)', ' (Original Mix)', ' (Club Edit)', ' (Instrumental)', ' (VIP)'];
 
 function fakeArtist(r) {
-  const n = 2 + Math.floor(r() * 2);
-  let s = '';
-  for (let i = 0; i < n; i++) s += pick(r, A_SYL);
-  return s[0].toUpperCase() + s.slice(1);
+  return r() < 0.3 ? pick(r, A_ALIAS) : `${pick(r, A_FIRST)} ${pick(r, A_LAST)}`;
 }
 
-export function makeTracklist(id, bpm, minutes) {
+export function makeTracklist(id, bpm, minutes, genre = '') {
+  const rap = genre === 'drill' || genre === 'hiphop';
   const r = rng(id + ':tracks');
   const barSec = 240 / bpm;
   const totalBars = Math.floor((minutes * 60) / barSec);
@@ -235,7 +238,7 @@ export function makeTracklist(id, bpm, minutes) {
     if (totalBars - cur - len < 64) len = totalBars - cur;
     let artist = fakeArtist(r);
     if (r() < 0.25) artist += (r() < 0.5 ? ' & ' : ' feat. ') + fakeArtist(r);
-    const title = (r() < 0.7 ? pick(r, T_WORDS1) + ' ' : '') + pick(r, T_WORDS2) + pick(r, VERSIONS);
+    const title = rap ? pick(r, T_RAP) + (r() < 0.2 ? ' (Remix)' : '') : (r() < 0.7 ? pick(r, T_WORDS1) + ' ' : '') + pick(r, T_WORDS2) + pick(r, VERSIONS);
     tracks.push({ title, artist, start: Math.round(cur * barSec * 100) / 100, startBar: cur, bars: len });
     cur += len;
   }

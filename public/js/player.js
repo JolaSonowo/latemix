@@ -4,8 +4,8 @@ import { api, session } from './api.js';
 import { $, $$, esc, icon, eq, cover, avatar, wave, fmtTime, userLink, likeBtn, followBtn, genreName, toast } from './ui.js';
 
 const store = {
-  get(k, d) { try { const v = localStorage.getItem('cueup:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('cueup:' + k, JSON.stringify(v)); } catch { /* storage unavailable */ } },
+  get(k, d) { try { const v = localStorage.getItem('latemix:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('latemix:' + k, JSON.stringify(v)); } catch { /* storage unavailable */ } },
 };
 
 export const player = {
@@ -79,6 +79,11 @@ export const isPlaying = id => !!player.engine?.playing && (!id || player.curren
 
 export function playList(mixes, idx = 0, at = null) {
   remember(mixes);
+  // Mixes added by link play in their own SoundCloud, YouTube or Mixcloud player on the mix page, not here.
+  const first = mixes[idx];
+  mixes = mixes.filter(m => !cache.get(m.id)?.embed);
+  idx = Math.max(0, mixes.findIndex(m => m.id === first?.id));
+  if (!mixes.length) return Promise.resolve();
   player.queue = mixes.map(m => m.id);
   player.qi = idx;
   return getMix(player.queue[idx]).then(m => load(m, at)).then(renderQueue).catch(err => toast(err.message));
@@ -87,6 +92,7 @@ export function playList(mixes, idx = 0, at = null) {
 // Play a mix clicked inside a list: the rest of that list becomes the queue.
 export async function playFrom(id, el) {
   if (player.current?.id === id) return toggle();
+  if (cache.get(id)?.embed) { window.latemix.go(`/mix/${id}`); return; }
   const scope = el?.closest('.rail-row, .grid, .list, .feed, .frows');
   const ids = scope ? [...new Set($$('[data-mix-id]', scope).map(x => x.dataset.mixId))] : [id];
   const list = ids.map(x => cache.get(x) || { id: x });
@@ -96,6 +102,7 @@ export async function playFrom(id, el) {
 export async function playAt(id, t) {
   if (player.current?.id === id) { seek(t); if (!player.engine.playing) play(); return; }
   const m = await getMix(id);
+  if (m.embed) return;
   player.queue = [id]; player.qi = 0;
   await load(m, t);
   renderQueue();
@@ -171,7 +178,7 @@ function renderBar() {
   $('#pl-like').innerHTML = likeBtn(m, 'compact');
   bar().classList.add('has-mix');
   document.body.classList.add('has-player');
-  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: m.title, artist: m.dj?.name || '', album: genreName(m.genre) + ' mix on Cueup' });
+  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: m.title, artist: m.dj?.name || '', album: genreName(m.genre) + ' mix on Latemix' });
   renderNowPlaying();
   markCurrent();
   update();

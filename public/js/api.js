@@ -1,13 +1,13 @@
-/* Talking to the Cueup server, and the signed-in user's session. */
+/* Talking to the Latemix server, and the signed-in user's session. */
 
 export const session = { me: null, demo: false, demoAdmin: false, inviteOnly: false, saved: new Set(), liked: new Set(), following: new Set(), going: new Set() };
 
 export async function api(path, { method = 'GET', body } = {}) {
   const opts = { method, headers: {}, credentials: 'same-origin' };
-  if (method !== 'GET') opts.headers['X-Cueup'] = '1';
+  if (method !== 'GET') opts.headers['X-Latemix'] = '1';
   if (body !== undefined) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
   let res;
-  try { res = await fetch(path, opts); } catch { throw new Error('Can’t reach Cueup. Is the server running?'); }
+  try { res = await fetch(path, opts); } catch { throw new Error('Can’t reach Latemix. Is the server running?'); }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) { const e = new Error(data.error || 'Something went wrong'); e.status = res.status; throw e; }
   return data;
@@ -37,7 +37,7 @@ export function uploadFile(path, file, onProgress) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('PUT', path);
-    xhr.setRequestHeader('X-Cueup', '1');
+    xhr.setRequestHeader('X-Latemix', '1');
     const ext = (file.name.split('.').pop() || '').toLowerCase();
     xhr.setRequestHeader('Content-Type', file.type || EXT_TYPES[ext] || 'application/octet-stream');
     xhr.upload.onprogress = e => e.lengthComputable && onProgress && onProgress(e.loaded / e.total);
@@ -58,7 +58,7 @@ function putChunk(path, blob, type, onProgress) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('PUT', path);
-    xhr.setRequestHeader('X-Cueup', '1');
+    xhr.setRequestHeader('X-Latemix', '1');
     xhr.setRequestHeader('Content-Type', type);
     xhr.upload.onprogress = e => e.lengthComputable && onProgress && onProgress(e.loaded / e.total);
     xhr.onload = () => {

@@ -1,5 +1,5 @@
 # Caddy gets and renews the HTTPS certificate for you.
-cueup.yourdomain.com {
+latemix.yourdomain.com {
 	request_body {
 		max_size 20MB
 	}

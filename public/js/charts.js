@@ -1,4 +1,4 @@
-/* Cueup: small charts for the promoter and admin dashboards. One series per chart, drawn as SVG columns at the real width,
+/* Latemix: small charts for the promoter and admin dashboards. One series per chart, drawn as SVG columns at the real width,
    with a hover tooltip and a table for screen readers and anyone who'd rather read the numbers. */
 import { esc, fmtCount } from './ui.js';
 

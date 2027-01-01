@@ -1,4 +1,4 @@
-/* Cueup: turn the tracklist a DJ's software already exports into Cueup's "0:00 Artist - Title" lines.
+/* Latemix: turn the tracklist a DJ's software already exports into Latemix's "0:00 Artist - Title" lines.
    Handles CUE sheets, Serato history (CSV), Traktor history (NML), Rekordbox exports (TXT),
    VirtualDJ tracklists and plain lists copied from places like 1001Tracklists. */
 

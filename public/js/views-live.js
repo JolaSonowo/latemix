@@ -6,8 +6,8 @@ import { pause as pauseMain, isPlaying } from './player.js';
 import { LiveViewer, LiveBroadcaster, clientId, captureConstraints, connect } from './live.js';
 import { $, $$, esc, icon, cover, avatar, fmtCount, timeAgo, genreName, followBtn, emptyState, toast, requireAuth } from './ui.js';
 
-const FAKE_NAMES = ['Tolu', 'Maya', 'Dele', 'Chidi', 'Zanele', 'Sam', 'Kwame', 'Lena', 'Priya', 'Marcus', 'Yuki', 'Inès', 'Femi', 'Ama', 'Jay', 'Nia'];
-const FAKE_CHAT = ['🔥🔥🔥', 'Wheel it up!', 'ID on this one?', 'Greetings from Lagos 🇳🇬', 'This transition!!', 'Tune!', 'Sending love from London', 'Rewind 🔁', 'Big up the DJ', 'Joburg in the building', 'Who else is dancing in their kitchen', 'Vibes are immaculate', 'Play it again!', 'First time here, loving this', '🙌🙌', 'The bassline 😮‍💨', 'Need this on the platform ASAP'];
+const FAKE_NAMES = ['Maya', 'Tyler', 'Claire', 'Chris', 'Madison', 'Sam', 'Lauren', 'Hannah', 'Emily', 'Ethan', 'Nathan', 'Megan', 'Brandon', 'Olivia', 'Jack', 'Chloe'];
+const FAKE_CHAT = ['🔥🔥🔥', 'Run it back!', 'ID on this one?', 'Hello from London 👋', 'This transition!!', 'What a track!', 'Sending love from Chicago', 'Rewind 🔁', 'Shout out the DJ', 'Berlin in the building', 'Who else is dancing in their kitchen', 'Vibes are immaculate', 'Play it again!', 'First time here, loving this', '🙌🙌', 'The bassline 😮‍💨', 'Need this on the platform ASAP'];
 
 const trackAt = (mix, t) => { let i = -1; mix.tracks.forEach((x, k) => { if (x.start <= t) i = k; }); return mix.tracks[i]; };
 
@@ -34,7 +34,7 @@ function slide(l) {
       <div class="lchat" aria-live="polite"></div>
       <div class="ltitle"><strong>${esc(l.title)}</strong><span class="lnow"></span></div>
       ${session.me ? `<form class="lcompose"><input name="text" maxlength="200" placeholder="Say something…" autocomplete="off" aria-label="Chat message"><button class="icon-btn sm" aria-label="Send">${icon('chev')}</button></form>`
-        : `<a class="lcompose guest" href="/join">Join Cueup to chat</a>`}
+        : `<a class="lcompose guest" href="/join">Join Latemix to chat</a>`}
     </div>
     <div class="lhearts" aria-hidden="true"></div>
     <button class="lunmute" hidden>${icon('vol')}Tap for sound</button>
@@ -75,7 +75,7 @@ export async function viewLive({ id, query }) {
   const followingSet = new Set(r.following);
   const tabs = `<div class="seg ltabs"><a href="/live" class="${tab === 'foryou' ? 'on' : ''}">For you</a><a href="/live?tab=following" class="${tab === 'following' ? 'on' : ''}">Following${r.following.length ? ` <span class="count">${r.following.length}</span>` : ''}</a></div>`;
   return {
-    title: 'Live · Cueup',
+    title: 'Live · Latemix',
     html: `<div class="live-page">
       <aside class="live-side">
         <h1>Live</h1>
@@ -238,10 +238,10 @@ export async function viewLive({ id, query }) {
 /* ---------- DJ: go live ---------- */
 
 export async function viewGoLive() {
-  if (!session.me.dj) return { title: 'Go live · Cueup', html: emptyState('Are you a DJ?', 'Turn on a DJ profile to go live.', '<button class="btn primary lg" data-become-dj>Become a DJ</button>') };
+  if (!session.me.dj) return { title: 'Go live · Latemix', html: emptyState('Are you a DJ?', 'Turn on a DJ profile to go live.', '<button class="btn primary lg" data-become-dj>Become a DJ</button>') };
   const d = session.me.dj;
   return {
-    title: 'Go live · Cueup',
+    title: 'Go live · Latemix',
     html: `<header class="page-head"><div class="eyebrow"><a href="/studio">Studio</a></div><h1>Go live</h1><p class="dim">Your followers get a notification the moment you start.</p></header>
       <div class="golive">
         <div class="golive-stage lslide" id="gl-stage">
@@ -263,7 +263,7 @@ export async function viewGoLive() {
           <section class="form-card">
             <label class="field"><span>Camera</span><select id="gl-cam"><option value="">Default camera</option><option value="none">No camera (sound only)</option></select></label>
             <label class="field"><span>Sound from</span><select id="gl-mic"><option value="">Default input</option></select>
-              <small class="dim">Pick your mixer or audio interface. We switch off echo cancelling and noise suppression so your mix sounds like it should.</small></label>
+              <small class="dim">Pick your mixer or audio interface. We switch off echo canceling and noise suppression so your mix sounds like it should.</small></label>
             <div class="meter" aria-label="Input level"><i id="gl-meter"></i></div>
           </section>
           <p class="form-error" hidden></p>

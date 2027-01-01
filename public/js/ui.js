@@ -13,6 +13,7 @@ const FILLED = {
   pause: '<rect x="6" y="4" width="4.2" height="16" rx="1.3"/><rect x="13.8" y="4" width="4.2" height="16" rx="1.3"/>',
   next: '<path d="M4.5 5.2v13.6a.9.9 0 0 0 1.4.75L15 13v5a1 1 0 0 0 2 0V6a1 1 0 0 0-2 0v5L5.9 4.45a.9.9 0 0 0-1.4.75z"/>',
   prev: '<path d="M19.5 5.2v13.6a.9.9 0 0 1-1.4.75L9 13v5a1 1 0 0 1-2 0V6a1 1 0 0 1 2 0v5l9.1-6.55a.9.9 0 0 1 1.4.75z"/>',
+  starFill: '<path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>',
   heartFill: '<path d="M12 20.3s-7.6-4.6-9.4-9.3C1.4 7.7 3.5 4.4 6.9 4.4c2 0 3.5 1.1 5.1 3 1.6-1.9 3.1-3 5.1-3 3.4 0 5.5 3.3 4.3 6.6-1.8 4.7-9.4 9.3-9.4 9.3z"/>',
 };
 const STROKE = {
@@ -63,6 +64,12 @@ const STROKE = {
   plays: '<path d="M8 5.5v13l10-6.5z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>',
   moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  bell: '<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
+  qr: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5zM14 18.5v1.5M20 14v1.5"/>',
+  star: '<path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>',
+  book: '<path d="M5 5.5A1.5 1.5 0 0 1 6.5 4H19v14H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3M9 8h6"/>',
+  pinCheck: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><path d="m9.3 10 1.9 1.9 3.6-3.6"/>',
+  card: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M3.5 10h17M7 15h3"/>',
 };
 export function icon(n, cls = '') {
   const inner = FILLED[n]
@@ -80,6 +87,7 @@ export function fmtTime(s) {
   return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
 }
 export function fmtDur(s) {
+  if (!s) return '';
   const m = Math.round((s || 0) / 60);
   if (m < 60) return `${m} min`;
   return `${Math.floor(m / 60)} hr${m % 60 ? ` ${m % 60} min` : ''}`;
@@ -95,7 +103,8 @@ export function timeAgo(ts) {
 }
 export const cityName = id => CITY_INDEX[id]?.name || '';
 export const genreName = id => GENRE_INDEX[id]?.name || 'Mix';
-export const km = n => (n == null ? '' : n < 5 ? 'In your city' : n < 1000 ? `${n} km away` : `${fmtCount(n)} km away`);
+// Distances arrive in km; shown in miles for a US audience.
+export const km = n => { if (n == null) return ''; if (n < 5) return 'In your city'; const mi = Math.round(n * 0.621371); return `${mi < 1000 ? mi : fmtCount(mi)} mi away`; };
 
 /* ---------- media ---------- */
 
@@ -149,11 +158,11 @@ export function mixCard(m) {
     <div class="mcard-cover" data-href="/mix/${m.id}">
       ${cover(m)}
       <a class="chip-genre" href="/genre/${m.genre}">${esc(genreName(m.genre))}</a>
-      <button class="mcard-play" data-play="${m.id}" aria-label="Play ${esc(m.title)}">${icon('play')}</button>
+      ${m.embed ? `<span class="mcard-src">${esc(m.embed.name)}</span><button class="mcard-play" data-href="/mix/${m.id}" aria-label="Open ${esc(m.title)}">${icon('play')}</button>` : `<button class="mcard-play" data-play="${m.id}" aria-label="Play ${esc(m.title)}">${icon('play')}</button>`}
       <div class="mcard-progress" data-progress="${m.id}"></div>
     </div>
     <a class="mcard-title" href="/mix/${m.id}">${eq()}<span>${esc(m.title)}</span></a>
-    <div class="mcard-meta">${userLink(m.dj)} <span class="dim">· ${fmtDur(m.duration)}</span></div>
+    <div class="mcard-meta">${userLink(m.dj)} <span class="dim">· ${m.embed && !m.duration ? `on ${esc(m.embed.name)}` : fmtDur(m.duration)}</span></div>
     ${friends || `<div class="mcard-stats">${icon('heart')}${fmtCount(m.likes)}<span class="dot-sep"></span>${icon('plays')}${fmtCount(m.plays)}</div>`}
   </article>`;
 }
@@ -190,12 +199,19 @@ export function friendRow(x) {
 }
 
 const dateParts = d => { const x = new Date(d + 'T12:00:00'); return { mon: x.toLocaleDateString(undefined, { month: 'short' }), day: x.getDate(), wk: x.toLocaleDateString(undefined, { weekday: 'short' }) }; };
+// 24-hour "22:00" as "10 PM", "21:30" as "9:30 PM".
+export function clock(t) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(t || '');
+  if (!m) return t || '';
+  const h = +m[1] % 24;
+  return `${h % 12 || 12}${m[2] === '00' ? '' : ':' + m[2]} ${h < 12 ? 'AM' : 'PM'}`;
+}
 export function whenLabel(e) {
   const t = new Date(); t.setHours(12, 0, 0, 0);
   const d = new Date(e.date + 'T12:00:00');
   const days = Math.round((d - t) / 86400000);
   const day = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : days < 7 ? d.toLocaleDateString(undefined, { weekday: 'long' }) : d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-  return `${day} · ${e.time}`;
+  return `${day} · ${clock(e.time)}`;
 }
 
 export function rsvpBtn(e, cls = '') {
@@ -234,7 +250,7 @@ export function eventRow(e) {
     <a class="gig-date" href="/event/${e.id}"><span>${d.mon}</span><strong>${d.day}</strong><span>${d.wk}</span></a>
     <div class="erow-main">
       <a class="strong ellipsis" href="/event/${e.id}">${esc(e.title)}</a>
-      <div class="dim small ellipsis">${esc(e.time)} · ${esc(e.venue)}, ${esc(cityName(e.city))}${e.km != null && e.km < 1000 ? ` · ${km(e.km)}` : ''}</div>
+      <div class="dim small ellipsis">${esc(clock(e.time))} · ${esc(e.venue)}, ${esc(cityName(e.city))}${e.km != null && e.km < 1000 ? ` · ${km(e.km)}` : ''}</div>
       <div class="dim small ellipsis">${e.lineup.map(u => esc(u.name)).join(', ')}${e.price ? ` · ${esc(e.price)}` : ''}</div>
     </div>
     <div class="erow-side">${goingLine(e)}${rsvpBtn(e, 'sm')}</div>
@@ -264,7 +280,8 @@ export const emptyState = (title, text, action = '') => `<div class="empty"><div
 let toastTimer;
 export function toast(msg, action) {
   const el = $('#toast');
-  el.innerHTML = esc(msg) + (action ? ` <a class="toast-action" href="${esc(action.href)}">${esc(action.label)}</a>` : '');
+  el.innerHTML = esc(msg) + (action ? (action.onClick ? ` <button class="toast-action" type="button">${esc(action.label)}</button>` : ` <a class="toast-action" href="${esc(action.href)}">${esc(action.label)}</a>`) : '');
+  if (action?.onClick) el.querySelector('button').addEventListener('click', () => { el.classList.remove('show'); action.onClick(); });
   el.classList.toggle('has-action', !!action);
   el.classList.add('show');
   clearTimeout(toastTimer);
@@ -323,4 +340,12 @@ export function chartList(top) {
     <button class="mini-play" data-play="${x.topMix.id}" aria-label="Play ${esc(x.topMix.title)}">${icon('play')}</button>
     ${followBtn(x.dj, 'sm')}
   </li>`).join('')}</ol>`;
+}
+
+/** Star rating, read-only. Half stars show as a half-filled star. */
+export function stars(r, cls = '') {
+  if (!r) return '';
+  let out = '';
+  for (let i = 1; i <= 5; i++) out += `<span class="star ${r >= i ? 'on' : r >= i - 0.5 ? 'half' : ''}">${icon('starFill')}</span>`;
+  return `<span class="stars ${cls}" role="img" aria-label="${r} out of 5">${out}</span>`;
 }
