@@ -129,8 +129,9 @@ img { display: block; max-width: 100%; }
 .topbar-inner { max-width: 1360px; height: 100%; margin: 0 auto; padding: 0 var(--gutter); display: flex; align-items: center; gap: 28px; }
 .logo { display: inline-flex; align-items: center; gap: 9px; font-family: var(--display); font-weight: 800; font-size: 24px; letter-spacing: -0.04em; }
 .logo.small { font-size: 18px; }
-.logo-mark { position: relative; width: 26px; height: 26px; border-radius: 50%; border: 3.5px solid var(--lime); flex: none; }
-.logo-mark::after { content: ""; position: absolute; width: 9px; height: 9px; right: -5px; top: -5px; border-radius: 50%; background: var(--fill); box-shadow: 0 0 0 3px var(--bg); }
+/* Violet ring (lime's opposite on the color wheel) with a lime dot. */
+.logo-mark { position: relative; width: 26px; height: 26px; border-radius: 50%; border: 3.5px solid var(--violet); flex: none; }
+.logo-mark::after { content: ""; position: absolute; width: 9px; height: 9px; right: -5px; top: -5px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 3px var(--bg); }
 .logo-mark.big { width: 54px; height: 54px; border-width: 6px; margin: 0 auto 16px; }
 .logo-mark.big::after { width: 18px; height: 18px; right: -9px; top: -9px; box-shadow: 0 0 0 5px var(--surface); }
 .topnav { display: flex; gap: 4px; }

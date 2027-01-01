@@ -7,7 +7,7 @@ const FORMATS = {
   story: { w: 1080, h: 1920, label: 'Story', hint: 'Instagram Stories, Reels and TikTok' },
   post: { w: 1080, h: 1350, label: 'Post', hint: 'Instagram feed' },
 };
-const LIME = '#c8f73d', INK = '#0b0b0f', WHITE = '#f4f3ef';
+const LIME = '#c8f73d', INK = '#0b0b0f', WHITE = '#f4f3ef', VIOLET = '#8b7bff';
 const DISPLAY = '"Bricolage Grotesque", system-ui, sans-serif';
 const BODY = '"DM Sans", system-ui, sans-serif';
 
@@ -105,7 +105,7 @@ async function drawArt(ctx, m, x, y, s) {
 }
 
 function logo(ctx, x, y, size) {
-  ctx.fillStyle = LIME;
+  ctx.fillStyle = VIOLET;
   rounded(ctx, x, y, size, size, size * 0.28);
   ctx.fill();
   ctx.strokeStyle = INK;
@@ -113,10 +113,13 @@ function logo(ctx, x, y, size) {
   ctx.beginPath();
   ctx.arc(x + size / 2, y + size / 2, size * 0.266, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.fillStyle = INK;
+  ctx.fillStyle = LIME;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = size * 0.04;
   ctx.beginPath();
-  ctx.arc(x + size * 0.69, y + size * 0.31, size * 0.1, 0, Math.PI * 2);
+  ctx.arc(x + size * 0.69, y + size * 0.31, size * 0.11, 0, Math.PI * 2);
   ctx.fill();
+  ctx.stroke();
   ctx.fillStyle = WHITE;
   ctx.font = `800 ${size * 0.78}px ${DISPLAY}`;
   ctx.textBaseline = 'middle';
